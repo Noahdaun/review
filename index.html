@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Speaking Gym Calendar</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      background: #f7f7f7;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .title {
+      margin-top: 32px;
+      margin-bottom: 8px;
+      font-size: 2rem;
+      font-weight: bold;
+      letter-spacing: 2px;
+      line-height: 1.2;
+    }
+    .schedule-input-wrap {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 20px;
+      width: 95vw;
+      max-width: 600px;
+      min-width: 320px;
+      gap: 10px;
+    }
+    .schedule-input {
+      width: 30%;
+      min-width: 90px;
+      height: 32px;
+      border: 1px solid #bbb;
+      border-radius: 7px;
+      padding: 6px 10px;
+      font-size: 16px;
+      background: #fafafa;
+      box-sizing: border-box;
+      text-align: center;
+    }
+    .schedule-label {
+      font-size: 1.2rem;
+      font-weight: 500;
+      color: #666;
+      margin: 0 0 0 5px;
+      white-space: nowrap;
+    }
+    .calendar-container {
+      background: #fff;
+      border: 1px solid #ccc;
+      border-radius: 18px;
+      box-shadow: 0 2px 10px 0 #0001;
+      width: 95vw;
+      max-width: 600px;
+      min-width: 320px;
+      padding: 24px 10px 24px 10px;
+      margin-bottom: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .calendar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      max-width: 400px;
+      margin-bottom: 12px;
+      gap: 10px;
+    }
+    .calendar-header button {
+      padding: 4px 12px;
+      font-size: 18px;
+      border: none;
+      border-radius: 7px;
+      background: #007bff;
+      color: #fff;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .calendar-header span {
+      font-size: 1.3rem;
+      font-weight: 600;
+    }
+    .calendar-table {
+      border-collapse: collapse;
+      width: 100%;
+      max-width: 400px;
+    }
+    .calendar-table th, .calendar-table td {
+      border: 1px solid #eee;
+      width: 14.2%;
+      height: 85px;
+      vertical-align: top;
+      text-align: center;
+      position: relative;
+      background: #fff;
+      transition: background 0.2s;
+    }
+    .calendar-table th {
+      font-size: 1.1rem;
+      color: #666;
+      background: #f2f6fa;
+      height: 32px;
+    }
+    .calendar-table .sunday { color: #e26d6d; }
+    .calendar-table .saturday { color: #5883c5; }
+    .calendar-table .holiday { background: #ffefe0 !important; }
+    .calendar-table .sunday-cell { background: #fff2f2; }
+    .calendar-table .saturday-cell { background: #eef3fc; }
+    .calendar-table .today { border: 2px solid #007bff !important; }
+    .calendar-table .cell-content {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      margin-top: 2px;
+    }
+    .date-label {
+      font-weight: bold;
+      font-size: 1rem;
+      margin-bottom: 1px;
+    }
+    .date-label.sunday { color: #e26d6d; }
+    .date-label.saturday { color: #5883c5; }
+    .date-label.holiday { color: #ff5500; }
+    .review-input {
+      width: 88%;
+      min-width: 20px;
+      height: 22px;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+      text-align: center;
+      font-size: 14px;
+      margin: 0 auto;
+      margin-bottom: 2px;
+      background: #fafafa;
+      box-sizing: border-box;
+      transition: box-shadow 0.2s;
+    }
+    .review-input:focus { background: #f0f7ff; }
+    @media (max-width: 650px) {
+      .calendar-container { max-width: 98vw; padding: 8px 2vw 18px 2vw; }
+      .calendar-header, .calendar-table { max-width: 98vw; }
+      .calendar-table th, .calendar-table td { height: 54px; font-size: 0.97rem;}
+      .schedule-input { width: 48%; min-width: 45px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="title">Speaking Gym</div>
+  <div class="schedule-input-wrap">
+    <input type="text" class="schedule-input" id="scheduleInput" placeholder="여기에 내용을 입력하세요" />
+    <div class="schedule-label">review schedule</div>
+  </div>
+  <div class="calendar-container">
+    <div class="calendar-header">
+      <button id="prevMonthBtn">&lt;</button>
+      <span id="monthYear"></span>
+      <button id="nextMonthBtn">&gt;</button>
+    </div>
+    <table class="calendar-table">
+      <thead>
+        <tr>
+          <th class="sunday">일</th>
+          <th>월</th>
+          <th>화</th>
+          <th>수</th>
+          <th>목</th>
+          <th>금</th>
+          <th class="saturday">토</th>
+        </tr>
+      </thead>
+      <tbody id="calendarBody"></tbody>
+    </table>
+  </div>
+  <script>
+    // 대한민국 공휴일(2024~2025)
+    const holidays = {
+      "2024-01-01": "신정",
+      "2024-02-09": "설연휴", "2024-02-10": "설날", "2024-02-11": "설연휴", "2024-02-12": "설연휴",
+      "2024-03-01": "삼일절",
+      "2024-05-05": "어린이날", "2024-05-06": "어린이날 대체휴일",
+      "2024-05-15": "석가탄신일",
+      "2024-06-06": "현충일",
+      "2024-08-15": "광복절",
+      "2024-09-15": "추석연휴", "2024-09-16": "추석", "2024-09-17": "추석연휴",
+      "2024-10-03": "개천절",
+      "2024-10-09": "한글날",
+      "2024-12-25": "성탄절",
+      "2025-01-01": "신정",
+      "2025-01-28": "설연휴", "2025-01-29": "설날", "2025-01-30": "설연휴",
+      "2025-03-01": "삼일절",
+      "2025-05-05": "어린이날", "2025-05-06": "어린이날 대체휴일",
+      "2025-06-06": "현충일",
+      "2025-08-15": "광복절",
+      "2025-10-03": "개천절",
+      "2025-10-09": "한글날",
+      "2025-10-05": "추석연휴", "2025-10-06": "추석", "2025-10-07": "추석연휴",
+      "2025-12-25": "성탄절"
+    };
+
+    // 자동 저장/불러오기(localStorage)
+    const STORAGE_KEY = 'speaking_gym_calendar_v2';
+    let calendarData = {};
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) calendarData = JSON.parse(saved);
+    } catch (e) { calendarData = {}; }
+
+    // review schedule 상단 입력 저장
+    const scheduleInput = document.getElementById('scheduleInput');
+    if (calendarData.reviewSchedule !== undefined) {
+      scheduleInput.value = calendarData.reviewSchedule;
+    }
+    scheduleInput.oninput = function() {
+      calendarData.reviewSchedule = this.value;
+      saveCalendar();
+    };
+
+    function saveCalendar() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(calendarData));
+    }
+
+    // 달력 생성
+    const monthYear = document.getElementById('monthYear');
+    const calendarBody = document.getElementById('calendarBody');
+    let today = new Date();
+    let curMonth = today.getMonth();
+    let curYear = today.getFullYear();
+
+    function renderCalendar(month, year) {
+      monthYear.textContent = `${year}년 ${month+1}월`;
+      calendarBody.innerHTML = '';
+      let firstDay = new Date(year, month, 1).getDay();
+      let lastDate = new Date(year, month+1, 0).getDate();
+
+      let row = document.createElement('tr');
+      // 첫 주 빈칸
+      for (let i=0; i<firstDay; i++) {
+        let emptyTd = document.createElement('td');
+        row.appendChild(emptyTd);
+      }
+      for (let date=1; date<=lastDate; date++) {
+        if ((row.children.length) % 7 === 0 && date !== 1) {
+          calendarBody.appendChild(row);
+          row = document.createElement('tr');
+        }
+        let cell = document.createElement('td');
+        let cellDate = new Date(year, month, date);
+        let ymd = cellDate.toISOString().slice(0,10);
+
+        // 오늘 표시
+        if (cellDate.toDateString() === new Date().toDateString()) {
+          cell.classList.add('today');
+        }
+        // 요일/공휴일 스타일 우선순위
+        let isHoliday = holidays[ymd] ? true : false;
+        let dow = cellDate.getDay();
+        if (isHoliday) cell.classList.add('holiday');
+        else if (dow === 0) cell.classList.add('sunday-cell');
+        else if (dow === 6) cell.classList.add('saturday-cell');
+
+        // 날짜 표기(숫자 색상도 분기)
+        let cellContent = document.createElement('div');
+        cellContent.className = 'cell-content';
+        let dateDiv = document.createElement('div');
+        dateDiv.className = 'date-label';
+        dateDiv.textContent = date;
+        if (isHoliday) dateDiv.classList.add('holiday');
+        else if (dow === 0) dateDiv.classList.add('sunday');
+        else if (dow === 6) dateDiv.classList.add('saturday');
+        if (holidays[ymd]) {
+          dateDiv.title = holidays[ymd];
+        }
+        cellContent.appendChild(dateDiv);
+
+        // 3개 입력란(자동 저장/불러오기)
+        for (let i=0; i<3; i++) {
+          let reviewKey = `${ymd}_r${i}`;
+          let review = (calendarData[reviewKey] || "");
+          let input = document.createElement('input');
+          input.type = 'text';
+          input.className = 'review-input';
+          input.placeholder = `내용 ${i+1}`;
+          input.value = review;
+          input.oninput = function() {
+            calendarData[reviewKey] = this.value;
+            saveCalendar();
+          };
+          cellContent.appendChild(input);
+        }
+        cell.appendChild(cellContent);
+        row.appendChild(cell);
+      }
+      // 마지막 줄 빈칸
+      while (row.children.length < 7) {
+        let emptyTd = document.createElement('td');
+        row.appendChild(emptyTd);
+      }
+      calendarBody.appendChild(row);
+    }
+
+    document.getElementById('prevMonthBtn').onclick = function() {
+      if (curMonth === 0) { curMonth = 11; curYear--; }
+      else curMonth--;
+      renderCalendar(curMonth, curYear);
+    };
+    document.getElementById('nextMonthBtn').onclick = function() {
+      if (curMonth === 11) { curMonth = 0; curYear++; }
+      else curMonth++;
+      renderCalendar(curMonth, curYear);
+    };
+
+    renderCalendar(curMonth, curYear);
+  </script>
+</body>
+</html>
